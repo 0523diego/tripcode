@@ -55,6 +55,14 @@ export class ProviderUnavailableError extends Error {
   }
 }
 
+const AUTH_ERROR = /failed to authenticate|oauth (session|token)|session expired|invalid api key|authentication[_ ]error|\b401\b|not logged in|please run \/login/i;
+
+/** A login that expired is the user's to fix, not a bug: tell them the one command that does, keep the raw error below it. */
+export function explainAgentError(text: string): string {
+  if (!AUTH_ERROR.test(text)) return text;
+  return `Claude Code 的登入過期了，AI 助手暫時沒辦法回應。\n在終端機執行 claude /login 重新登入，回到這裡按「編輯」重送上一則訊息即可（你的圖片和文字都還在）。\n\n${text}`;
+}
+
 const DETAIL_MAX = 400;
 
 export function clipDetail(value: unknown): string | null {

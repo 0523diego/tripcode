@@ -3,7 +3,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { describeClaudeTool } from './claude.ts';
 import { buildTurnPrompt, contextLines, editedPrompt, rewoundPrompt, systemPromptAppend } from './prompt.ts';
-import { clipDetail, isInsideRoots, parseQuestions, relativeToCwd } from './provider.ts';
+import { clipDetail, explainAgentError, isInsideRoots, parseQuestions, relativeToCwd } from './provider.ts';
 
 const cwd = path.resolve('/work/tripcode');
 const roots = [path.join(cwd, 'trips'), path.join(cwd, 'destinations')];
@@ -93,4 +93,12 @@ test('trip titles cannot close the context block', () => {
 test('edit prompts tell the agent which history to discard', () => {
   assert.match(editedPrompt('舊的', '新的'), /<original-message>\n舊的\n<\/original-message>\n\n新的$/);
   assert.match(rewoundPrompt('新的'), /^新的\n\n<tripcode-note>/);
+});
+
+test('explainAgentError: an expired login gets the re-login hint, other errors pass through', () => {
+  const raw = 'Failed to authenticate: OAuth session expired and could not be refreshed';
+  const out = explainAgentError(raw);
+  assert.match(out, /claude \/login/);
+  assert.ok(out.endsWith(raw));
+  assert.equal(explainAgentError('檔案寫入失敗'), '檔案寫入失敗');
 });

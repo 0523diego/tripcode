@@ -728,3 +728,35 @@ body.ag-resizing {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* Claude Code is not signed in: the steps to fix it, right where the failure shows */
+.ag-login {
+  margin: 10px 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--warn, #d9a441);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.ag-login-lead {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.ag-login ol {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+.ag-login li {
+  margin-bottom: 6px;
+}
+.ag-login .btn {
+  margin-left: 8px;
+}
+.ag-login-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ag-login .ag-connect-actions .ag-login-note {
+  margin: 0 0 0 10px;
+}

@@ -209,6 +209,7 @@ TripCode 可以把行程（含票券 PDF／圖片）同步成一個 Notion 頁�
 ## 疑難排解
 
 - **網頁沒有我的旅程：** 確認 `trips/<id>/trip.ts` 存在，且有 `export default defineTrip({...})`。
+- **AI 助手說「Failed to authenticate」「OAuth session expired」或「Not logged in」：** 本機的 Claude Code 登入過期或還沒登入（AI 助手就是用它改行程）。打開終端機（Mac：⌘ + 空白鍵，輸入「終端機」），貼上 `claude /login` 按 Enter，瀏覽器登入同一個 Claude 帳號；完成後回到 AI 面板按「我登入好了，重新偵測」，再編輯上一則訊息重送（文字和圖片都還在）。面板偵測到未登入時，會自己在上方顯示這些步驟和「複製指令」按鈕。如果終端機說找不到 `claude`，先到 claude.com/code 安裝 Claude Code。
 - **地圖是灰灰的 SVG：** 沒有設定 `VITE_GOOGLE_MAPS_API_KEY`，這是預期行為（不需要 key 就能用）。想要完整 Google 地圖，設定後重啟 `npm run dev`。
 - **Claude 說查不到地點、或沒有營業時間／真實交通時間：** 沒有 `GOOGLE_MAPS_API_KEY` 時只用 OpenStreetMap（覆蓋較少、沒有即時營業時間）與直線估算。可以請 Claude 改查官方網站（會附來源），或填入 `.env` 的 key 升級。
 - **`npm run check` 說 `missing-source`：** 某個價格、時間長度或營業時間沒有 `source` 或 `fetchedAt`；補上來源，或移除那個數字。

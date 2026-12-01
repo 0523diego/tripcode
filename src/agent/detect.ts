@@ -142,3 +142,57 @@ export async function importWorkspacePackage(userCwd: string, name: string): Pro
   if (!resolved) return null;
   return (await import(pathToFileURL(resolved.entry).href)) as Record<string, unknown>;
 }
+
+/** `claude auth status` prints JSON with `loggedIn`. Anything else (older CLI, odd output) is "unknown", never "logged out". */
+export function parseLoginStatus(output: string): boolean | null {
+  try {
+    const parsed: unknown = JSON.parse(output);
+    if (parsed && typeof parsed === 'object' && typeof (parsed as { loggedIn?: unknown }).loggedIn === 'boolean') return (parsed as { loggedIn: boolean }).loggedIn;
+  } catch {
+    /* not JSON */
+  }
+  return null;
+}
+
+/** The SDK ships its own `claude` binary as an optional platform package; used when none is on PATH. */
+export function findBundledCli(userCwd: string): string | null {
+  const sdkDir = resolveWorkspacePackage(userCwd, '@anthropic-ai/claude-agent-sdk')?.dir;
+  if (!sdkDir) return null;
+  const scope = path.dirname(sdkDir);
+  const suffix = IS_WINDOWS ? '.exe' : '';
+  for (const musl of process.platform === 'linux' ? ['', '-musl'] : ['']) {
+    const candidate = path.join(scope, `claude-agent-sdk-${process.platform}-${process.arch}${musl}`, `claude${suffix}`);
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+/** True/false when the CLI can say, null when it cannot (no CLI, timeout, unreadable output). */
+export function detectLogin(file: string | null): Promise<boolean | null> {
+  if (!file) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let out = '';
+    let child;
+    try {
+      child = spawn(file, ['auth', 'status'], { stdio: ['ignore', 'pipe', 'ignore'], shell: IS_WINDOWS, windowsHide: true });
+    } catch {
+      resolve(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      child.kill();
+      resolve(null);
+    }, VERSION_TIMEOUT_MS);
+    child.stdout?.on('data', (c: Buffer) => {
+      out += c.toString('utf8');
+    });
+    child.on('error', () => {
+      clearTimeout(timer);
+      resolve(null);
+    });
+    child.on('close', () => {
+      clearTimeout(timer);
+      resolve(parseLoginStatus(out));
+    });
+  });
+}

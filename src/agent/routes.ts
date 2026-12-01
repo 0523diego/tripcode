@@ -11,7 +11,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { isUploadRef, MAX_IMAGE_BYTES, MAX_IMAGES_PER_MESSAGE, saveUpload, servedImage } from './attachments.ts';
 import { createClaudeProvider } from './claude.ts';
-import { commandVersion, findOnPath, resolveWorkspacePackage } from './detect.ts';
+import { commandVersion, detectLogin, findBundledCli, findOnPath, resolveWorkspacePackage } from './detect.ts';
 import { installSdk } from './install.ts';
 import type { AgentProvider } from './provider.ts';
 import { createAgentRunner } from './runner.ts';
@@ -154,6 +154,7 @@ export function createAgentRoutes(opts: {
       sdkPackage: provider.sdkPackage,
       cliFound: cliPath !== null,
       cliVersion: cliPath ? await commandVersion(cliPath) : null,
+      loggedIn: sdk ? await detectLogin(cliPath ?? findBundledCli(root)) : null,
       models: provider.models(),
     };
   }
@@ -167,7 +168,7 @@ export function createAgentRoutes(opts: {
       if (method === 'GET' && url.pathname === '/status') {
         res.setHeader('cache-control', 'no-store');
         if (!enabled) {
-          return json(res, 200, { enabled: false, sdkInstalled: false, sdkVersion: null, sdkPackage: provider.sdkPackage, cliFound: false, cliVersion: null, models: [] } satisfies AgentStatus);
+          return json(res, 200, { enabled: false, sdkInstalled: false, sdkVersion: null, sdkPackage: provider.sdkPackage, cliFound: false, cliVersion: null, loggedIn: null, models: [] } satisfies AgentStatus);
         }
         return json(res, 200, await status());
       }

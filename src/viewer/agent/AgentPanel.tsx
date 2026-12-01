@@ -107,6 +107,7 @@ export function AgentPanel({ context, contextLabel, onClose }: AgentPanelProps) 
       {agent.statusFailed && <p className="ag-note err">無法連到開發伺服器的 agent 服務。請確認是用 <code>npm run dev</code> 開的。</p>}
       {status && !status.enabled && <p className="ag-note">AI 助手只能從這台電腦的開發伺服器使用。</p>}
       {status?.enabled && !status.sdkInstalled && <ConnectView agent={agent} />}
+      {ready && status.loggedIn === false && <LoginHelp agent={agent} lead="Claude Code 還沒登入，AI 助手現在沒辦法回應。" />}
       {ready && history && (
         <HistoryView
           sessions={mine}
@@ -127,6 +128,55 @@ export function AgentPanel({ context, contextLabel, onClose }: AgentPanelProps) 
   );
 }
 
+// ---------- login help ----------
+
+const LOGIN_COMMAND = 'claude /login';
+
+/** Shown when Claude Code is not signed in: the one command, how to run it, and a way to re-check without reloading. */
+function LoginHelp({ agent, lead }: { agent: AgentState; lead: string | null }) {
+  const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
+  const [checking, setChecking] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(LOGIN_COMMAND);
+      setCopied('yes');
+    } catch {
+      setCopied('no');
+    }
+  };
+  const recheck = async () => {
+    setChecking(true);
+    await refreshStatus();
+    setChecking(false);
+  };
+  const stillOut = agent.status?.loggedIn === false;
+  return (
+    <div className="ag-login" role="status">
+      {lead && <p className="ag-login-lead">{lead}</p>}
+      <ol>
+        <li>
+          打開終端機（Mac：按 ⌘ + 空白鍵，輸入「終端機」；Windows：開始選單搜尋「PowerShell」）。
+        </li>
+        <li>
+          貼上並按 Enter：<code>{LOGIN_COMMAND}</code>
+          <button type="button" className="btn" onClick={() => void copy()}>
+            {copied === 'yes' ? '已複製' : '複製指令'}
+          </button>
+          {copied === 'no' && <span className="ag-login-note">瀏覽器不讓我複製，請手動選取上面的指令。</span>}
+        </li>
+        <li>瀏覽器會跳出登入頁，登入同一個 Claude 帳號後回到這裡。</li>
+      </ol>
+      <div className="ag-connect-actions">
+        <button type="button" className="btn primary" onClick={() => void recheck()} disabled={checking}>
+          {checking ? '偵測中…' : '我登入好了，重新偵測'}
+        </button>
+        {!checking && stillOut && copied !== null && <span className="ag-login-note">還是偵測到未登入，登入完成後再按一次。</span>}
+      </div>
+      <p className="ag-login-note">找不到 claude 指令？先到 claude.com/code 安裝 Claude Code，再回來登入。</p>
+    </div>
+  );
+}
+
 // ---------- connect ----------
 
 function ConnectView({ agent }: { agent: AgentState }) {
@@ -139,6 +189,9 @@ function ConnectView({ agent }: { agent: AgentState }) {
         AI 助手用你電腦上的 Claude Code 來改行程，需要這個專案裝一個 SDK（<code>{status.sdkPackage}</code>）。它不是預設依賴，按下按鈕才會安裝。
       </p>
       <ul className="ag-checks">
+        <li className={status.loggedIn === true ? 'ok' : status.loggedIn === false ? 'warn' : undefined}>
+          {status.loggedIn === true ? 'Claude Code 已登入' : status.loggedIn === false ? '尚未登入 Claude Code（安裝後會顯示登入步驟）' : '安裝後會自動檢查登入狀態'}
+        </li>
         <li className={status.cliFound ? 'ok' : 'warn'}>{status.cliFound ? `找到 Claude Code ${status.cliVersion ?? ''}` : '找不到 claude 指令（SDK 會用它內建的版本，但你需要先登入過 Claude Code）'}</li>
         <li>安裝會挑發布超過 7 天的最新版本，精確鎖版，並寫入 <code>package.json</code> 與 <code>package-lock.json</code>。</li>
       </ul>
@@ -216,7 +269,7 @@ function Transcript({ agent, context }: { agent: AgentState; context: AgentTurnC
       {items.length === 0 && <Empty idea={context.idea} />}
       {active?.trimmed && <p className="ag-note">（較早的訊息已省略）</p>}
       {items.map((item) => (
-        <ItemView key={item.id} item={item} idle={!running} context={context} />
+        <ItemView key={item.id} item={item} idle={!running} context={context} agent={agent} />
       ))}
       {running && lastKind !== 'assistant' && lastKind !== 'question' && lastKind !== 'permission' && (
         <p className="ag-working" role="status">
@@ -250,7 +303,7 @@ function Empty({ idea }: { idea?: boolean }) {
   );
 }
 
-function ItemView({ item, idle, context }: { item: AgentItem; idle: boolean; context: AgentTurnContext }) {
+function ItemView({ item, idle, context, agent }: { item: AgentItem; idle: boolean; context: AgentTurnContext; agent: AgentState }) {
   switch (item.kind) {
     case 'user':
       return <UserMessage item={item} idle={idle} context={context} />;
@@ -271,7 +324,12 @@ function ItemView({ item, idle, context }: { item: AgentItem; idle: boolean; con
     case 'question':
       return <QuestionCard item={item} />;
     case 'error':
-      return <p className="ag-error">{item.text}</p>;
+      return (
+        <>
+          <p className="ag-error">{item.text}</p>
+          {item.text.includes(LOGIN_COMMAND) && <LoginHelp agent={agent} lead={null} />}
+        </>
+      );
     case 'result':
       return (
         <p className="ag-result">

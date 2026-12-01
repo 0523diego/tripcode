@@ -26,6 +26,8 @@ export interface AgentStatus {
   sdkPackage: string;
   cliFound: boolean;
   cliVersion: string | null;
+  /** From `claude auth status`: false = needs `claude /login`, null = could not tell (never treated as logged out). */
+  loggedIn: boolean | null;
   models: AgentModelOption[];
 }
 

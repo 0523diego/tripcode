@@ -1,7 +1,7 @@
 // Runs one agent turn at a time per session: feeds the provider's events into the store, parks
 // questions and permission requests until the panel answers them, and handles stop / edit-and-resend.
 import { systemPromptAppend, buildTurnPrompt, editedPrompt, rewoundPrompt } from './prompt.ts';
-import type { AgentProvider, PermissionRequest, ProviderEvent } from './provider.ts';
+import { explainAgentError, type AgentProvider, type PermissionRequest, type ProviderEvent } from './provider.ts';
 import { newId, titleFromPrompt } from './store.ts';
 import type { SessionStore } from './store.ts';
 import type { AgentEffort, AgentQuestion, AgentTurnContext, RespondPayload } from './types.ts';
@@ -137,7 +137,7 @@ export function createAgentRunner(opts: {
           store.updateItem(sessionId, event.id, 'tool', { status: event.ok ? 'done' : 'error' });
           return;
         case 'error':
-          store.appendItem(sessionId, { kind: 'error', id: newId('e'), ts: now(), text: event.text });
+          store.appendItem(sessionId, { kind: 'error', id: newId('e'), ts: now(), text: explainAgentError(event.text) });
           return;
         case 'result':
           resultSeen = true;
