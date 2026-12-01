@@ -760,3 +760,13 @@ body.ag-resizing {
 .ag-login .ag-connect-actions .ag-login-note {
   margin: 0 0 0 10px;
 }
+
+.ag-login-cmd {
+  display: block;
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.15);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

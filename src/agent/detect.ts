@@ -196,3 +196,10 @@ export function detectLogin(file: string | null): Promise<boolean | null> {
     });
   });
 }
+
+/** What to paste in a terminal to sign in: plain `claude` when it is on PATH, otherwise the binary the SDK ships. */
+export function loginCommandFor(onPath: boolean, bundled: string | null, platform: NodeJS.Platform = process.platform): string | null {
+  if (onPath) return 'claude auth login';
+  if (!bundled) return null;
+  return platform === 'win32' ? `& "${bundled}" auth login` : `'${bundled.replace(/'/g, `'\\''`)}' auth login`;
+}

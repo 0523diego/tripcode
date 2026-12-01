@@ -1,6 +1,7 @@
 // The seam between the agent runner and a concrete coding agent. Only Claude Code exists today
 // (claude.ts); the runner talks to this interface so a second provider would not touch it.
 import path from 'node:path';
+import { LOGIN_HINT_MARK } from './types.ts';
 import type { AgentEffort, AgentModelOption, AgentQuestion } from './types.ts';
 
 export type ProviderEvent =
@@ -60,7 +61,9 @@ const AUTH_ERROR = /failed to authenticate|oauth (session|token)|session expired
 /** A login that expired is the user's to fix, not a bug: tell them the one command that does, keep the raw error below it. */
 export function explainAgentError(text: string): string {
   if (!AUTH_ERROR.test(text)) return text;
-  return `Claude Code 的登入過期了，AI 助手暫時沒辦法回應。\n在終端機執行 claude /login 重新登入，回到這裡按「編輯」重送上一則訊息即可（你的圖片和文字都還在）。\n\n${text}`;
+  return `${LOGIN_HINT_MARK}，AI 助手暫時沒辦法回應。照面板上的登入步驟重新登入，再編輯上一則訊息重送即可（你的圖片和文字都還在）。
+
+${text}`;
 }
 
 const DETAIL_MAX = 400;

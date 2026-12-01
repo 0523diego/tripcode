@@ -3,6 +3,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { describeClaudeTool } from './claude.ts';
 import { buildTurnPrompt, contextLines, editedPrompt, rewoundPrompt, systemPromptAppend } from './prompt.ts';
+import { LOGIN_HINT_MARK } from './types.ts';
 import { clipDetail, explainAgentError, isInsideRoots, parseQuestions, relativeToCwd } from './provider.ts';
 
 const cwd = path.resolve('/work/tripcode');
@@ -98,7 +99,7 @@ test('edit prompts tell the agent which history to discard', () => {
 test('explainAgentError: an expired login gets the re-login hint, other errors pass through', () => {
   const raw = 'Failed to authenticate: OAuth session expired and could not be refreshed';
   const out = explainAgentError(raw);
-  assert.match(out, /claude \/login/);
+  assert.ok(out.startsWith(LOGIN_HINT_MARK));
   assert.ok(out.endsWith(raw));
   assert.equal(explainAgentError('檔案寫入失敗'), '檔案寫入失敗');
 });

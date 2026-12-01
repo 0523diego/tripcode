@@ -2,7 +2,7 @@
 // the server's session (see agent-store.ts); the agent edits trips/<id>/ and the viewer reloads itself.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AgentItem, AgentQuestion, AgentSessionSummary, AgentTurnContext } from '../../agent/types.ts';
-import { AGENT_EFFORTS } from '../../agent/types.ts';
+import { AGENT_EFFORTS, LOGIN_HINT_MARK } from '../../agent/types.ts';
 import {
   closeSession,
   focusTrip,
@@ -130,15 +130,13 @@ export function AgentPanel({ context, contextLabel, onClose }: AgentPanelProps) 
 
 // ---------- login help ----------
 
-const LOGIN_COMMAND = 'claude /login';
-
 /** Shown when Claude Code is not signed in: the one command, how to run it, and a way to re-check without reloading. */
 function LoginHelp({ agent, lead }: { agent: AgentState; lead: string | null }) {
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   const [checking, setChecking] = useState(false);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(LOGIN_COMMAND);
+      if (command) await navigator.clipboard.writeText(command);
       setCopied('yes');
     } catch {
       setCopied('no');
@@ -149,6 +147,7 @@ function LoginHelp({ agent, lead }: { agent: AgentState; lead: string | null }) 
     await refreshStatus();
     setChecking(false);
   };
+  const command = agent.status?.loginCommand ?? null;
   const stillOut = agent.status?.loggedIn === false;
   return (
     <div className="ag-login" role="status">
@@ -158,11 +157,18 @@ function LoginHelp({ agent, lead }: { agent: AgentState; lead: string | null }) 
           打開終端機（Mac：按 ⌘ + 空白鍵，輸入「終端機」；Windows：開始選單搜尋「PowerShell」）。
         </li>
         <li>
-          貼上並按 Enter：<code>{LOGIN_COMMAND}</code>
-          <button type="button" className="btn" onClick={() => void copy()}>
-            {copied === 'yes' ? '已複製' : '複製指令'}
-          </button>
-          {copied === 'no' && <span className="ag-login-note">瀏覽器不讓我複製，請手動選取上面的指令。</span>}
+          貼上並按 Enter：
+          {command ? (
+            <>
+              <code className="ag-login-cmd">{command}</code>
+              <button type="button" className="btn" onClick={() => void copy()}>
+                {copied === 'yes' ? '已複製' : '複製指令'}
+              </button>
+              {copied === 'no' && <span className="ag-login-note">瀏覽器不讓我複製，請手動選取上面的指令。</span>}
+            </>
+          ) : (
+            <code>claude auth login</code>
+          )}
         </li>
         <li>瀏覽器會跳出登入頁，登入同一個 Claude 帳號後回到這裡。</li>
       </ol>
@@ -172,7 +178,7 @@ function LoginHelp({ agent, lead }: { agent: AgentState; lead: string | null }) 
         </button>
         {!checking && stillOut && copied !== null && <span className="ag-login-note">還是偵測到未登入，登入完成後再按一次。</span>}
       </div>
-      <p className="ag-login-note">找不到 claude 指令？先到 claude.com/code 安裝 Claude Code，再回來登入。</p>
+      {!command && <p className="ag-login-note">終端機說找不到 claude？先到 claude.com/code 安裝 Claude Code，再回來登入。</p>}
     </div>
   );
 }
@@ -327,7 +333,7 @@ function ItemView({ item, idle, context, agent }: { item: AgentItem; idle: boole
       return (
         <>
           <p className="ag-error">{item.text}</p>
-          {item.text.includes(LOGIN_COMMAND) && <LoginHelp agent={agent} lead={null} />}
+          {item.text.includes(LOGIN_HINT_MARK) && <LoginHelp agent={agent} lead={null} />}
         </>
       );
     case 'result':

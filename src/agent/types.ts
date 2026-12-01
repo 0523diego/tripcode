@@ -3,6 +3,9 @@
 // The shape follows open-slide's in-app agent panel: a session is an ordered list of items
 // (messages, tool calls, questions, permission requests) that the server streams to the browser.
 
+/** Start of the hint explainAgentError prepends; the panel looks for it to attach the sign-in card to that error. */
+export const LOGIN_HINT_MARK = 'Claude Code 的登入過期了';
+
 export const AGENT_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type AgentEffort = (typeof AGENT_EFFORTS)[number];
 
@@ -28,6 +31,8 @@ export interface AgentStatus {
   cliVersion: string | null;
   /** From `claude auth status`: false = needs `claude /login`, null = could not tell (never treated as logged out). */
   loggedIn: boolean | null;
+  /** The exact command that signs in on this machine: `claude auth login` when `claude` is on PATH, else the SDK's own binary by full path. */
+  loginCommand: string | null;
   models: AgentModelOption[];
 }
 

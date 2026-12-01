@@ -99,6 +99,7 @@ test('status: reports the SDK as not installed here, with the provider models', 
     assert.equal(s.sdkPackage, '@fake/sdk');
     assert.equal(s.cliFound, false);
     assert.equal(s.loggedIn, null);
+    assert.equal(s.loginCommand, null);
     assert.equal(s.models[0]?.id, 'opus');
   });
 });
